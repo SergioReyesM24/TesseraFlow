@@ -1,28 +1,40 @@
-<div align="center">
+<p align="center"><img src="frontend/public/tesseraflow-mark.svg" width="84" alt=""></p>
+<h1 align="center">TesseraFlow</h1>
+<p align="center"><strong>Dos agentes para mantener una conversación de voz o texto mientras se ejecutan tareas en segundo plano</strong></p>
+<p align="center">Proyecto personal de aprendizaje · Python · FastAPI · PostgreSQL · Redis</p>
+<p align="center">
+  <a href="#inicio-rápido">Inicio rápido</a> ·
+  <a href="#arquitectura">Arquitectura</a> ·
+  <a href="FAQ.md">Preguntas frecuentes</a> ·
+  <a href="ROADMAP.md">Roadmap</a>
+</p>
 
-# TesseraFlow
+## Una conversación, dos ritmos
 
-**Agentes multiusuario en dos capas, tools asíncronas y salidas en tiempo real.**
+> «¿Cómo ha cambiado mi saldo esta semana? Enséñamelo en una gráfica».
 
-[![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
-[![FastAPI](https://img.shields.io/badge/FastAPI-0.115%2B-009688?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
-[![Gemini](https://img.shields.io/badge/Gemini-Live_API-4285F4?logo=google&logoColor=white)](https://ai.google.dev/gemini-api/docs/live-api)
-[![OpenAI](https://img.shields.io/badge/OpenAI-Responses_API-412991?logo=openai&logoColor=white)](https://platform.openai.com/docs/api-reference/responses)
-[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Historial-4169E1?logo=postgresql&logoColor=white)](https://www.postgresql.org/)
-[![Redis](https://img.shields.io/badge/Redis-Contexto-DC382D?logo=redis&logoColor=white)](https://redis.io/)
+Esta pregunta resume lo que quería explorar con TesseraFlow. La persona espera que el asistente le responda al momento, pero consultar datos y preparar una gráfica puede llevar más tiempo. ¿Cómo mantener abierta la conversación durante esa espera?
 
-Gemini Live · Responses API · protocolo A2A · jobs durables · WebSocket
+En la demo financiera, el **agente interactivo** lleva la conversación y delega la consulta en un **agente de trabajo**. Este último puede consultar el [historial de saldos](src/tools/weekly_balance_history.py) y preparar una [respuesta visual](src/tools/present_visual.py). Mientras tanto, el usuario puede seguir hablando o escribiendo.
 
-</div>
+```mermaid
+flowchart LR
+    U[Voz o texto] <--> A[Agente interactivo]
+    A -->|Tarea| B[Agente de trabajo]
+    B -->|Resultado| A
+    B <--> T[Herramientas]
+    A --> V[Respuesta y gráfica]
+```
 
----
+## Lo que aprendí construyendo TesseraFlow
 
-TesseraFlow es una base de referencia para construir agentes en tiempo real con límites
-arquitectónicos claros. Separa un agente interactivo de baja latencia de un agente de
-trabajo persistente que ejecuta las tools operativas mediante un protocolo A2A. Conserva
-ambas conversaciones en formatos neutrales al proveedor. En la configuración predeterminada,
-Gemini 3.1 Flash Live produce la conversación y el audio dirigido al usuario, mientras
-OpenAI ejecuta el agente de trabajo pesado.
+| Reto | Decisión de diseño |
+| --- | --- |
+| Mantener la conversación durante una operación lenta | Separé los turnos del usuario del ciclo de vida de las tareas mediante un [protocolo entre agentes](src/application/a2a.py). |
+| Cambiar de proveedor de voz | Definí [interfaces comunes](src/application/ports.py) para que los detalles de Gemini Live y OpenAI Realtime queden en los adaptadores. |
+| Recuperar el contexto de cada agente | Separé el [historial de las conversaciones](src/application/conversations.py) del contexto de trabajo en Redis. PostgreSQL conserva los turnos de cada agente. |
+
+**Alcance de la demo** · Los ejemplos financieros usan datos de prueba. Las transferencias por [Bizum son simuladas](src/tools/mock_bizum.py). Para probar la voz puedes elegir Gemini Live u OpenAI Realtime. El agente de trabajo usa la API Responses de OpenAI.
 
 > [!NOTE]
 > La autenticación queda fuera del alcance de este repositorio. En un despliegue que la
